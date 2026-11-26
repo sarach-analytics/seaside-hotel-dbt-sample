@@ -1,0 +1,6 @@
+channel_code,channel_name,channel_type
+BOOKING,Booking.com,OTA
+DIRECT,Direct,Direct
+AGODA,Agoda,OTA
+EXPEDIA,Expedia,OTA
+WALKIN,Walk-in,Direct

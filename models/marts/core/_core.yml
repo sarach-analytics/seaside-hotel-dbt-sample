@@ -1,0 +1,172 @@
+version: 2
+
+models:
+  - name: fct_room_nights
+    description: '{{ doc("fct_room_nights") }}'
+    columns:
+      - name: room_night_id
+        description: Booking ID plus stay date. The primary key.
+        data_tests: [unique, not_null]
+      - name: booking_id
+        description: PMS booking the night belongs to.
+        data_tests: [not_null]
+      - name: guest_id
+        description: PMS guest profile.
+      - name: stay_date
+        description: '{{ doc("stay_date") }}'
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: night_number
+        description: 1 for the first night of the booking, 2 for the second, and so on.
+      - name: nights_in_booking
+        description: Total nights in the booking this row came from.
+      - name: booked_on
+        description: Date the booking was made.
+      - name: lead_time_days
+        description: Days between booking and arrival.
+      - name: room_number
+        description: Room sold that night.
+        data_tests: [not_null]
+      - name: room_type_code
+        description: Room type sold.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room_type')
+                field: room_type_code
+      - name: channel_code
+        description: Channel the booking came through.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_code
+      - name: market_code
+        description: Guest source market.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_code
+      - name: country_name
+        description: Guest country, cleaned.
+      - name: room_revenue_thb
+        description: Room revenue for this night, in Thai baht, before commission.
+        data_tests:
+          - not_null
+          - expression_is_true:
+              arguments:
+                expression: "room_revenue_thb > 0"
+    data_tests:
+      - unique_combination_of_columns:
+          name: fct_room_nights_one_sale_per_room_per_night
+          arguments:
+            combination_of_columns: [room_number, stay_date]
+
+  - name: fct_room_availability
+    description: One row per night per room type. The denominator for occupancy, RevPAR and Net RevPAR.
+    columns:
+      - name: room_availability_id
+        description: Stay date plus room type. The primary key.
+        data_tests: [unique, not_null]
+      - name: stay_date
+        description: '{{ doc("stay_date") }}'
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: room_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room_type')
+                field: room_type_code
+      - name: rooms_in_type
+        description: Physical rooms of this type.
+      - name: rooms_out_of_order
+        description: Rooms blocked for maintenance that night.
+      - name: rooms_available
+        description: Rooms that could be sold that night.
+
+  - name: dim_date
+    description: One row per calendar day, June 2023 to December 2026.
+    columns:
+      - name: date_day
+        description: The day.
+        data_tests: [unique, not_null]
+      - name: month_start
+        description: First day of the month, for monthly roll-ups.
+      - name: month_label
+        description: Short label, for example "Jan 2026".
+      - name: hotel_year
+        description: The hotel's year, June to May. FY2026 runs 1 June 2025 to 31 May 2026.
+      - name: iso_day_of_week
+        description: 1 = Monday ... 7 = Sunday.
+      - name: is_weekend_night
+        description: Friday and Saturday nights, the nights that sell at a premium.
+
+  - name: dim_channel
+    description: >
+      One row per booking channel. Commission is not stored here because it
+      changes over time; see dim_channel_commission.
+    columns:
+      - name: channel_code
+        data_tests: [unique, not_null]
+      - name: channel_name
+        description: Display name.
+      - name: channel_type
+        description: OTA (online travel agent, pays commission) or Direct.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [OTA, Direct]
+      - name: is_ota
+        description: True for Booking.com, Agoda and Expedia.
+
+  - name: dim_channel_commission
+    description: '{{ doc("dim_channel_commission") }}'
+    columns:
+      - name: channel_commission_id
+        description: Channel plus valid-from date. The primary key.
+        data_tests: [unique, not_null]
+      - name: channel_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_code
+      - name: commission_rate
+        description: Share of room revenue paid to the channel, as a fraction (0.15 = 15%).
+      - name: valid_from
+        description: First night the rate applies to.
+      - name: valid_to
+        description: Last night the rate applies to (9999-12-31 for the current rate).
+
+  - name: dim_market
+    description: Guest source markets.
+    columns:
+      - name: market_code
+        data_tests: [unique, not_null]
+      - name: market_name
+        description: Display name.
+
+  - name: dim_room_type
+    description: Room types and how many rooms of each the hotel has.
+    columns:
+      - name: room_type_code
+        data_tests: [unique, not_null]
+      - name: room_type_name
+        description: Display name.
+      - name: rooms_in_type
+        description: Physical rooms of this type (30 across all types).

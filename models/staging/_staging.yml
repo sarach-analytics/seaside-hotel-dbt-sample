@@ -1,0 +1,178 @@
+version: 2
+
+models:
+  - name: stg_pms__bookings
+    description: >
+      One row per booking from the PMS export, typed and tidied. Dates parsed
+      from three formats, prices parsed from text, status normalised. Where the
+      same booking_id was exported twice after an amendment, the later copy wins.
+    columns:
+      - name: booking_id
+        description: PMS booking number.
+        data_tests: [unique, not_null]
+      - name: guest_id
+        description: PMS guest profile.
+        data_tests: [not_null]
+      - name: booked_on
+        description: Date the booking was made.
+        data_tests: [not_null]
+      - name: check_in
+        description: Arrival date (first night stayed).
+        data_tests: [not_null]
+      - name: check_out
+        description: Departure date (the morning after the last night).
+        data_tests: [not_null]
+      - name: room_number
+        description: Room assigned. Empty for cancelled bookings, which never got a room.
+      - name: room_type_code
+        description: Room type booked.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__room_types')
+                field: room_type_code
+      - name: raw_channel
+        description: Channel name as typed in the PMS, lower-cased and trimmed. Mapped to a code in int_bookings.
+        data_tests: [not_null]
+      - name: raw_country
+        description: Guest country as typed in the PMS, lower-cased and trimmed.
+        data_tests: [not_null]
+      - name: booking_status
+        description: confirmed or cancelled. Null means a status spelling nobody has mapped yet.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [confirmed, cancelled]
+      - name: total_price_thb
+        description: Total room price for the stay, in Thai baht.
+        data_tests:
+          - not_null
+          - expression_is_true:
+              arguments:
+                expression: "total_price_thb > 0"
+      - name: exported_at
+        description: When this copy of the row was exported.
+    data_tests:
+      - expression_is_true:
+          name: stg_pms__bookings_stay_is_at_least_one_night
+          arguments:
+            expression: "check_out > check_in"
+      - expression_is_true:
+          name: stg_pms__bookings_booked_before_arrival
+          arguments:
+            expression: "booked_on <= check_in"
+      - expression_is_true:
+          name: stg_pms__bookings_confirmed_has_room
+          arguments:
+            expression: "booking_status = 'cancelled' or room_number is not null"
+
+  - name: stg_pms__room_inventory
+    description: Rooms per room type per night, minus rooms out of order.
+    columns:
+      - name: stay_date
+        description: The night (dated by its evening).
+        data_tests: [not_null]
+      - name: room_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__room_types')
+                field: room_type_code
+      - name: rooms_in_type
+        description: Physical rooms of this type.
+      - name: rooms_out_of_order
+        description: Rooms blocked for maintenance that night.
+      - name: rooms_available
+        description: Rooms that could be sold that night.
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "rooms_available between 0 and rooms_in_type"
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [stay_date, room_type_code]
+
+  - name: stg_pms__night_audit
+    description: The front office's night audit, one row per business date.
+    columns:
+      - name: business_date
+        data_tests: [unique, not_null]
+      - name: rooms_occupied
+        data_tests: [not_null]
+      - name: room_revenue_thb
+        description: Room revenue posted for the night, in Thai baht.
+        data_tests: [not_null]
+
+  - name: stg_ref__channels
+    description: The booking channels.
+    columns:
+      - name: channel_code
+        data_tests: [unique, not_null]
+      - name: channel_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [OTA, Direct]
+
+  - name: stg_ref__channel_aliases
+    description: Channel spellings mapped to channel codes.
+    columns:
+      - name: raw_channel
+        data_tests: [unique, not_null]
+      - name: channel_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__channels')
+                field: channel_code
+
+  - name: stg_ref__channel_commission_rates
+    description: Commission rate history. valid_to is the day before the channel's next rate starts.
+    columns:
+      - name: channel_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__channels')
+                field: channel_code
+      - name: commission_rate
+        description: Share of room revenue paid to the channel, as a fraction (0.15 = 15%).
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "commission_rate between 0 and 0.5"
+      - name: valid_from
+        description: First night the rate applies to.
+      - name: valid_to
+        description: Last night the rate applies to (9999-12-31 for the current rate).
+
+  - name: stg_ref__room_types
+    description: Room types.
+    columns:
+      - name: room_type_code
+        data_tests: [unique, not_null]
+
+  - name: stg_ref__markets
+    description: Guest markets.
+    columns:
+      - name: market_code
+        data_tests: [unique, not_null]
+
+  - name: stg_ref__country_markets
+    description: Country spellings mapped to a guest market.
+    columns:
+      - name: raw_country
+        data_tests: [unique, not_null]
+      - name: market_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__markets')
+                field: market_code

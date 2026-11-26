@@ -1,0 +1,34 @@
+name: dbt build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dbt
+        run: pip install -r requirements.txt
+
+      - name: dbt build (seeds, models, tests)
+        run: dbt build
+
+      - name: Tests still catch the split-booking bug
+        # Turn the fix off: the build must fail, or the tests have gone soft.
+        run: |
+          if dbt build --vars '{fix_split_bookings: false}'; then
+            echo "Expected the split-booking tests to fail, but the build passed."
+            exit 1
+          fi
+
+      - name: dbt docs generate
+        run: dbt docs generate

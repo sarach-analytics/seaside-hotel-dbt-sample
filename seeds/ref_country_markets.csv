@@ -1,0 +1,29 @@
+raw_country,country_name,market_code
+au,Australia,US_AU
+australia,Australia,US_AU
+china,China,CN
+cn,China,CN
+de,Germany,EU
+fr,France,EU
+france,France,EU
+gb,United Kingdom,EU
+germany,Germany,EU
+japan,Japan,OTHER_ASIA
+jp,Japan,OTHER_ASIA
+korea,South Korea,OTHER_ASIA
+kr,South Korea,OTHER_ASIA
+malaysia,Malaysia,OTHER_ASIA
+my,Malaysia,OTHER_ASIA
+prc,China,CN
+se,Sweden,EU
+sg,Singapore,OTHER_ASIA
+singapore,Singapore,OTHER_ASIA
+south korea,South Korea,OTHER_ASIA
+sweden,Sweden,EU
+th,Thailand,TH
+thailand,Thailand,TH
+uk,United Kingdom,EU
+united kingdom,United Kingdom,EU
+united states,United States,US_AU
+us,United States,US_AU
+usa,United States,US_AU

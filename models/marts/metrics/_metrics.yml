@@ -1,0 +1,136 @@
+version: 2
+
+models:
+  - name: mart_channel_monthly
+    description: >
+      One row per month per channel: rooms sold, room revenue, commission and
+      net room revenue. This is where the owner sees which channels the
+      money leaks through.
+    columns:
+      - name: channel_month_id
+        description: Month plus channel. The primary key.
+        data_tests: [unique, not_null]
+      - name: month_start
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: channel_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_code
+      - name: rooms_sold
+        description: Room nights sold through the channel.
+      - name: room_revenue_thb
+        description: Room revenue before commission.
+      - name: commission_thb
+        description: Commission owed, priced at the rate in force on each night.
+      - name: net_room_revenue_thb
+        description: Room revenue after commission.
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "net_room_revenue_thb <= room_revenue_thb"
+
+  - name: mart_kpis_monthly
+    description: >
+      One row per month: occupancy, ADR, RevPAR and Net RevPAR, each with the
+      same month last year. The first 12 months have no prior year, so their
+      year-over-year columns are null.
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [unique, not_null]
+      - name: rooms_available
+        description: Room nights that could be sold (after out-of-order rooms).
+      - name: rooms_sold
+        description: Room nights sold.
+      - name: room_revenue_thb
+        description: Room revenue before commission, in Thai baht.
+      - name: commission_thb
+        description: Commission owed to channels, priced at the rate in force on each night.
+      - name: net_room_revenue_thb
+        description: Room revenue after commission. What the hotel keeps.
+      - name: occupancy
+        description: '{{ doc("occupancy") }}'
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "occupancy between 0 and 1"
+      - name: adr_thb
+        description: '{{ doc("adr") }}'
+      - name: revpar_thb
+        description: '{{ doc("revpar") }}'
+      - name: net_revpar_thb
+        description: '{{ doc("net_revpar") }}'
+      - name: occupancy_ly
+        description: Occupancy in the same period last year.
+      - name: adr_ly_thb
+        description: ADR in the same period last year.
+      - name: revpar_ly_thb
+        description: RevPAR in the same period last year.
+      - name: net_revpar_ly_thb
+        description: Net RevPAR in the same period last year.
+      - name: occupancy_yoy_pts
+        description: Change in occupancy against last year, in percentage points.
+      - name: adr_yoy_pct
+        description: Change in ADR against last year, in percent.
+      - name: revpar_yoy_pct
+        description: Change in RevPAR against last year, in percent.
+      - name: net_revpar_yoy_pct
+        description: Change in Net RevPAR against last year, in percent.
+
+  - name: mart_kpis_yearly
+    description: >
+      One row per hotel year (June to May): the owner's question in one table,
+      FY2026 against FY2025.
+    columns:
+      - name: hotel_year
+        description: FY2025 = June 2024 to May 2025; FY2026 = June 2025 to May 2026.
+        data_tests: [unique, not_null]
+      - name: months
+        description: Months in the year. Should be 12.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [12]
+                quote: false
+      - name: rooms_available
+        description: Room nights that could be sold (after out-of-order rooms).
+      - name: rooms_sold
+        description: Room nights sold.
+      - name: room_revenue_thb
+        description: Room revenue before commission, in Thai baht.
+      - name: commission_thb
+        description: Commission owed to channels, priced at the rate in force on each night.
+      - name: net_room_revenue_thb
+        description: Room revenue after commission. What the hotel keeps.
+      - name: occupancy
+        description: '{{ doc("occupancy") }}'
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "occupancy between 0 and 1"
+      - name: adr_thb
+        description: '{{ doc("adr") }}'
+      - name: revpar_thb
+        description: '{{ doc("revpar") }}'
+      - name: net_revpar_thb
+        description: '{{ doc("net_revpar") }}'
+      - name: occupancy_ly
+        description: Occupancy in the same period last year.
+      - name: adr_ly_thb
+        description: ADR in the same period last year.
+      - name: revpar_ly_thb
+        description: RevPAR in the same period last year.
+      - name: net_revpar_ly_thb
+        description: Net RevPAR in the same period last year.
+      - name: occupancy_yoy_pts
+        description: Change in occupancy against last year, in percentage points.
+      - name: adr_yoy_pct
+        description: Change in ADR against last year, in percent.
+      - name: revpar_yoy_pct
+        description: Change in RevPAR against last year, in percent.
+      - name: net_revpar_yoy_pct
+        description: Change in Net RevPAR against last year, in percent.

@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_bookings
+    description: Bookings with channel spellings and guest countries resolved to codes.
+    columns:
+      - name: booking_id
+        data_tests: [unique, not_null]
+      - name: channel_code
+        description: Null here means a new channel spelling. Add it to ref_channel_aliases.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [BOOKING, DIRECT, AGODA, EXPEDIA, WALKIN]
+      - name: market_code
+        description: Null here means a new country spelling. Add it to ref_country_markets.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [TH, CN, EU, US_AU, OTHER_ASIA]
+      - name: nights
+        description: Nights in the stay.
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "nights between 1 and 30"
+      - name: lead_time_days
+        description: Days between booking and arrival.
+
+  - name: int_booking_nights
+    description: >
+      One row per confirmed booking per night stayed, before the split-booking
+      fix. Revenue is spread evenly across nights, with the rounding remainder
+      on the last night. is_duplicate_night marks the second copy of a room-night
+      that two bookings both claim.
+    columns:
+      - name: room_night_id
+        data_tests: [unique, not_null]
+      - name: is_duplicate_night
+        description: >
+          True when an earlier booking already holds this room on this night.
+          Caused by stay extensions keyed as a new booking that repeats the
+          original's last night. fct_room_nights drops these rows.

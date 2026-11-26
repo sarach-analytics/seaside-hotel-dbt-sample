@@ -1,0 +1,63 @@
+name: seaside_hotel
+version: "1.0.0"
+config-version: 2
+profile: seaside_hotel
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # The fix for the split-booking bug. Set to false to watch the tests catch it:
+  #   dbt build --vars '{fix_split_bookings: false}'
+  fix_split_bookings: true
+
+models:
+  seaside_hotel:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  seaside_hotel:
+    +schema: raw
+    # Load the PMS export as text, exactly as it arrives. Cleaning is staging's job.
+    raw_pms_bookings:
+      +column_types:
+        booking_id: varchar
+        exported_at: varchar
+        guest_id: varchar
+        booked_on: varchar
+        check_in: varchar
+        check_out: varchar
+        room_number: varchar
+        room_type: varchar
+        channel: varchar
+        guest_country: varchar
+        status: varchar
+        total_price: varchar
+    raw_room_inventory:
+      +column_types:
+        stay_date: date
+        room_type: varchar
+        rooms_in_type: integer
+        rooms_out_of_order: integer
+    raw_night_audit:
+      +column_types:
+        business_date: date
+        rooms_occupied: integer
+        room_revenue: decimal(14,2)
+    ref_channel_commission_rates:
+      +column_types:
+        channel_code: varchar
+        commission_rate: decimal(5,4)
+        valid_from: date
